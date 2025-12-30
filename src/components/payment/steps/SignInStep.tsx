@@ -5,7 +5,7 @@ import { Eye, EyeOff, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CheckoutFormData } from "@/app/checkout/page";
+import { CheckoutFormData } from "@/app/payment/page";
 import { PricingPlan } from "@/data/pricing";
 import { motion, AnimatePresence } from "motion/react";
 

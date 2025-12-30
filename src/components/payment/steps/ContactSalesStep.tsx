@@ -13,7 +13,7 @@ import {
 	Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CheckoutFormData } from "@/app/checkout/page";
+import { CheckoutFormData } from "@/app/payment/page";
 import { PricingPlan } from "@/data/pricing";
 import { marketingUrl } from "@/lib/links";
 import Link from "next/link";

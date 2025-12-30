@@ -14,7 +14,7 @@ import {
 	ChevronRight,
 } from "lucide-react";
 import { PricingPlan } from "@/data/pricing";
-import { CheckoutFormData } from "@/app/checkout/page";
+import { CheckoutFormData } from "@/app/payment/page";
 import { marketingUrl } from "@/lib/links";
 import Image from "next/image";
 import Link from "next/link";
@@ -37,7 +37,7 @@ interface CheckoutLayoutProps {
 
 const trustBadges = [
 	{ icon: Shield, text: "256-bit SSL" },
-	{ icon: Clock, text: "30-day refund" },
+	{ icon: Clock, text: "Time is money" },
 	{ icon: HeadphonesIcon, text: "24/7 support" },
 ];
 

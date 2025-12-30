@@ -12,7 +12,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { CheckoutFormData } from "@/app/checkout/page";
+import { CheckoutFormData } from "@/app/payment/page";
 // import { PricingPlan } from "@/data/pricing";
 import { motion } from "motion/react";
 

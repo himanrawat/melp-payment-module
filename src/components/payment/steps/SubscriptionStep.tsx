@@ -6,14 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { CheckoutFormData } from "@/app/checkout/page";
+import { CheckoutFormData } from "@/app/payment/page";
 import { PricingPlan } from "@/data/pricing";
 import { motion } from "motion/react";
 
@@ -36,6 +29,8 @@ export default function SubscriptionStep({
 
 	const selectedPlan = allPlans.find((p) => p.id === formData.planId);
 	const isEnterprisePlan = selectedPlan?.id === "enterprise";
+	const minUsers = formData.minQuantity ?? 1;
+	const maxUsers = formData.maxQuantity ?? 500;
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
@@ -45,8 +40,14 @@ export default function SubscriptionStep({
 			return;
 		}
 
-		if (formData.numberOfUsers < 1) {
-			setErrors({ numberOfUsers: "Select at least 1 user" });
+		if (formData.numberOfUsers < minUsers) {
+			setErrors({
+				numberOfUsers: `Minimum ${minUsers} user${minUsers > 1 ? "s" : ""}`,
+			});
+			return;
+		}
+		if (formData.numberOfUsers > maxUsers) {
+			setErrors({ numberOfUsers: `Maximum ${maxUsers} users` });
 			return;
 		}
 		nextStep();
@@ -129,7 +130,7 @@ export default function SubscriptionStep({
 							size="icon"
 							onClick={() =>
 								updateFormData({
-									numberOfUsers: Math.max(1, formData.numberOfUsers - 1),
+									numberOfUsers: Math.max(minUsers, formData.numberOfUsers - 1),
 								})
 							}
 							className="h-10 w-10 shrink-0"
@@ -138,12 +139,15 @@ export default function SubscriptionStep({
 						</Button>
 						<Input
 							type="number"
-							min={1}
-							max={500}
+							min={minUsers}
+							max={maxUsers}
 							value={formData.numberOfUsers}
 							onChange={(e) =>
 								updateFormData({
-									numberOfUsers: parseInt(e.target.value) || 1,
+									numberOfUsers: Math.min(
+										maxUsers,
+										Math.max(minUsers, parseInt(e.target.value) || minUsers)
+									),
 								})
 							}
 							className="w-20 text-center h-10 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -154,16 +158,18 @@ export default function SubscriptionStep({
 							size="icon"
 							onClick={() =>
 								updateFormData({
-									numberOfUsers: Math.min(500, formData.numberOfUsers + 1),
+									numberOfUsers: Math.min(maxUsers, formData.numberOfUsers + 1),
 								})
 							}
 							className="h-10 w-10 shrink-0"
 						>
 							<Plus className="h-4 w-4" />
 						</Button>
-						<span className="text-xs text-muted-foreground">
-							user{formData.numberOfUsers !== 1 ? "s" : ""}
-						</span>
+						{(formData.minQuantity || formData.maxQuantity) && (
+							<span className="text-xs text-muted-foreground">
+								Seat limit: {minUsers}–{maxUsers} 
+							</span>
+						)}
 					</div>
 					{errors.numberOfUsers && (
 						<p className="mt-1.5 text-xs text-destructive">
@@ -229,37 +235,11 @@ export default function SubscriptionStep({
 				</motion.div>
 			)}
 
-			{/* Billing Frequency */}
-			{!isEnterprisePlan && (
-				<motion.div
-					initial={{ opacity: 0, y: 8 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.2 }}
-					className="mb-6"
-				>
-					<Label className="mb-2">Payment schedule</Label>
-					<Select
-						value={formData.billingFrequency}
-						onValueChange={(value: CheckoutFormData["billingFrequency"]) =>
-							updateFormData({ billingFrequency: value })
-						}
-					>
-						<SelectTrigger className="w-40 h-10">
-							<SelectValue placeholder="Select payment schedule" />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value="yearly">Pay yearly</SelectItem>
-							<SelectItem value="monthly">Pay monthly</SelectItem>
-						</SelectContent>
-					</Select>
-				</motion.div>
-			)}
-
 			{/* Submit Button */}
 			<motion.div
 				initial={{ opacity: 0, y: 8 }}
 				animate={{ opacity: 1, y: 0 }}
-				transition={{ delay: 0.25 }}
+				transition={{ delay: 0.2 }}
 			>
 				<Button variant="brand-primary" type="submit" size="default" className="h-10">
 					{isEnterprisePlan ? "Contact Sales" : "Continue"}

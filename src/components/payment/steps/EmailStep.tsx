@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Mail, AlertCircle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CheckoutFormData } from "@/app/checkout/page";
+import { CheckoutFormData } from "@/app/payment/page";
 import { PricingPlan } from "@/data/pricing";
 import { motion } from "motion/react";
 
