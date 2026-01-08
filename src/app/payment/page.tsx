@@ -23,6 +23,7 @@ export interface CheckoutFormData {
 	packageId?: string;
 	billingCycle?: "YEARLY" | "MONTHLY";
 	checkoutId?: string;
+	subscriptionPlanId?: string;
 	minQuantity?: number;
 	maxQuantity?: number;
 
@@ -37,6 +38,9 @@ export interface CheckoutFormData {
 	companySize: string;
 	businessPhone: string;
 	jobTitle: string;
+	departmentName?: string;
+	departmentId?: string;
+	userType?: string;
 	addressLine1: string;
 	addressLine2?: string;
 	addressLine3?: string;
@@ -44,6 +48,7 @@ export interface CheckoutFormData {
 	state: string;
 	postcode: string;
 	country: string;
+	cityId?: string;
 	hasWebsite: string;
 	acceptMarketing: boolean;
 	acceptPartnerMarketing: boolean;
@@ -66,6 +71,7 @@ export interface CheckoutFormData {
 	billingState: string;
 	billingPostcode: string;
 	billingCountry: string;
+	isMelper?: boolean;
 }
 
 interface ApiConstraint {
@@ -108,6 +114,7 @@ const initialFormData: CheckoutFormData = {
 	packageId: undefined,
 	billingCycle: undefined,
 	checkoutId: undefined,
+	subscriptionPlanId: undefined,
 	minQuantity: undefined,
 	maxQuantity: undefined,
 	email: "",
@@ -118,13 +125,17 @@ const initialFormData: CheckoutFormData = {
 	companySize: "",
 	businessPhone: "",
 	jobTitle: "",
+	departmentName: "",
+	departmentId: "",
+	userType: "",
 	addressLine1: "",
 	addressLine2: "",
 	addressLine3: "",
 	townCity: "",
 	state: "",
 	postcode: "",
-	country: "India",
+	country: "",
+	cityId: "",
 	hasWebsite: "",
 	acceptMarketing: true,
 	acceptPartnerMarketing: false,
@@ -142,7 +153,8 @@ const initialFormData: CheckoutFormData = {
 	billingTownCity: "",
 	billingState: "",
 	billingPostcode: "",
-	billingCountry: "India",
+	billingCountry: "",
+	isMelper: false,
 };
 
 const steps = [
@@ -160,6 +172,7 @@ const steps = [
 
 // Get all plans
 const basePlans = [...individualPlans, ...businessPlans];
+const paymentApiBase = process.env.NEXT_PUBLIC_PAYMENT_API_BASE ?? "";
 
 const getPlanPricePerMonth = (plan?: ApiSubscriptionPlan | null) => {
 	if (!plan) return null;
@@ -276,11 +289,12 @@ function CheckoutContent() {
 		let cancelled = false;
 
 		const loadPackage = async () => {
+			if (!paymentApiBase) return;
 			try {
 				const response = await fetch(
 					packageIdParam
-						? `http://139.59.25.211:8090/payment/subscriptionPackage/${packageIdParam}/NovVal`
-						: "http://139.59.25.211:8090/payment/subscriptionPackage/activePackages/NoVal"
+						? `${paymentApiBase}/subscriptionPackage/${packageIdParam}/NovVal`
+						: `${paymentApiBase}/subscriptionPackage/activePackages/NoVal`
 				);
 				if (!response.ok) return;
 				const payload = (await response.json()) as ApiResponse;
@@ -340,6 +354,7 @@ function CheckoutContent() {
 						checkoutIdParam ??
 						selectedSubscriptionPlan?.priceId ??
 						selectedSubscriptionPlan?.planid,
+					subscriptionPlanId: selectedSubscriptionPlan?.planid,
 					minQuantity: selectedPackage.minquantity ?? prev.minQuantity,
 					maxQuantity: selectedPackage.maxquantity ?? prev.maxQuantity,
 					numberOfUsers: Math.min(
@@ -463,6 +478,7 @@ function CheckoutContent() {
 			formData={formData}
 			onStepClick={goToStep}
 			isEnterprise={isEnterpriseFlow}
+			disabledSteps={formData.isMelper ? [3, 4] : undefined}
 		>
 			<AnimatePresence mode="wait">
 				<motion.div

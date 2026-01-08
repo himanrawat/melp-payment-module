@@ -33,11 +33,12 @@ interface CheckoutLayoutProps {
 	readonly formData: CheckoutFormData;
 	readonly onStepClick: (step: number) => void;
 	readonly isEnterprise?: boolean;
+	readonly disabledSteps?: number[];
 }
 
 const trustBadges = [
 	{ icon: Shield, text: "256-bit SSL" },
-	{ icon: Clock, text: "Time is money" },
+	{ icon: Clock, text: "30 day refund" },
 	{ icon: HeadphonesIcon, text: "24/7 support" },
 ];
 
@@ -99,10 +100,12 @@ function ProgressStepper({
 	steps,
 	currentStep,
 	onStepClick,
+	disabledSteps = [],
 }: {
 	steps: Step[];
 	currentStep: number;
 	onStepClick: (step: number) => void;
+	disabledSteps?: number[];
 }) {
 	return (
 		<div className="mb-12">
@@ -111,7 +114,7 @@ function ProgressStepper({
 					<div key={step.id} className="flex items-start flex-1 last:flex-none">
 						<button
 							onClick={() => onStepClick(step.id)}
-							disabled={step.id > currentStep}
+							disabled={step.id > currentStep || disabledSteps.includes(step.id)}
 							className="flex flex-col items-center group relative"
 						>
 							<motion.div
@@ -120,6 +123,7 @@ function ProgressStepper({
 								className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all duration-200 z-10
 									${getStepClassName(step, currentStep)}
 									${getStepCursorClassName(step, currentStep)}
+									${disabledSteps.includes(step.id) ? "cursor-not-allowed opacity-60" : ""}
 								`}
 							>
 								{step.id < currentStep ? (
@@ -417,6 +421,22 @@ function OrderSummarySidebar({
 	total: number;
 	currency: string;
 }) {
+	const [isSummaryFeaturesExpanded, setIsSummaryFeaturesExpanded] = useState(false);
+	const summaryVisibleCount = 6;
+	const summaryFeaturesRef = useRef<HTMLDivElement | null>(null);
+	const summaryFeaturesToShow = selectedPlan
+		? isSummaryFeaturesExpanded
+			? selectedPlan.features
+			: selectedPlan.features.slice(0, summaryVisibleCount)
+		: [];
+
+	useEffect(() => {
+		if (isSummaryFeaturesExpanded && summaryFeaturesRef.current) {
+			const container = summaryFeaturesRef.current;
+			container.scrollTop = container.scrollHeight;
+		}
+	}, [isSummaryFeaturesExpanded]);
+
 	return (
 		<>
 			<motion.div
@@ -491,19 +511,39 @@ function OrderSummarySidebar({
 					<h4 className="text-xs font-semibold text-foreground mb-3 flex items-center gap-1.5">
 						What&apos;s included
 					</h4>
-					<div className="space-y-2">
-						{selectedPlan.features.slice(0, 6).map((feature, index) => (
+					<div
+						ref={summaryFeaturesRef}
+						className={`h-[216px] space-y-2 ${
+							isSummaryFeaturesExpanded
+								? "overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent hover:scrollbar-thumb-primary/30"
+								: "overflow-hidden"
+						}`}
+					>
+						{summaryFeaturesToShow.map((feature, index) => (
 							<div key={index} className="flex items-start gap-2 text-xs">
 								<Check className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
 								<span className="text-muted-foreground leading-relaxed">{feature.text}</span>
 							</div>
 						))}
-						{selectedPlan.features.length > 6 && (
-							<p className="text-[10px] text-muted-foreground pt-1">
-								+{selectedPlan.features.length - 6} more features
-							</p>
-						)}
 					</div>
+					{selectedPlan.features.length > summaryVisibleCount && !isSummaryFeaturesExpanded && (
+						<button
+							type="button"
+							onClick={() => setIsSummaryFeaturesExpanded(true)}
+							className="text-[10px] text-muted-foreground pt-1 hover:text-foreground transition-colors"
+						>
+							+{selectedPlan.features.length - summaryVisibleCount} more features
+						</button>
+					)}
+					{selectedPlan.features.length > summaryVisibleCount && isSummaryFeaturesExpanded && (
+						<button
+							type="button"
+							onClick={() => setIsSummaryFeaturesExpanded(false)}
+							className="text-[10px] text-muted-foreground pt-1 hover:text-foreground transition-colors"
+						>
+							Show less
+						</button>
+					)}
 				</motion.div>
 			)}
 
@@ -561,6 +601,7 @@ export default function CheckoutLayout({
 	formData,
 	onStepClick,
 	isEnterprise = false,
+	disabledSteps,
 }: CheckoutLayoutProps) {
 	const [currentBenefitIndex, setCurrentBenefitIndex] = useState(0);
 	const [isFeaturesExpanded, setIsFeaturesExpanded] = useState(false);
@@ -653,7 +694,12 @@ export default function CheckoutLayout({
 				<div className="flex-1 lg:pr-[380px] xl:pr-[420px]">
 					<div className="max-w-xl mx-auto px-4 lg:px-8 py-6 lg:py-8">
 						{!isEnterprise && (
-							<ProgressStepper steps={visibleSteps} currentStep={currentStep} onStepClick={onStepClick} />
+							<ProgressStepper
+								steps={visibleSteps}
+								currentStep={currentStep}
+								onStepClick={onStepClick}
+								disabledSteps={disabledSteps}
+							/>
 						)}
 
 						<motion.div key={`step-${currentStep}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-4">

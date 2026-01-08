@@ -8,6 +8,9 @@ import { Label } from "@/components/ui/label";
 import { CheckoutFormData } from "@/app/payment/page";
 import { PricingPlan } from "@/data/pricing";
 import { motion, AnimatePresence } from "motion/react";
+import { signupUser } from "@/lib/melpSignup";
+import { decryptText } from "@/lib/melpCrypto";
+import { fetchCheckoutUrl } from "@/lib/paymentCheckout";
 
 interface SignInStepProps {
 	formData: CheckoutFormData;
@@ -22,10 +25,12 @@ export default function SignInStep({
 	updateFormData,
 	nextStep,
 	prevStep,
+	allPlans,
 }: SignInStepProps) {
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [showPassword, setShowPassword] = useState(false);
 	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	// Generate default domain from company name
 	useEffect(() => {
@@ -50,24 +55,13 @@ export default function SignInStep({
 		uppercase: /[A-Z]/.test(formData.password),
 		lowercase: /[a-z]/.test(formData.password),
 		number: /[0-9]/.test(formData.password),
+		special: /[^A-Za-z0-9]/.test(formData.password),
 	};
 
 	const isPasswordValid = Object.values(passwordChecks).every(Boolean);
 
 	const validateForm = () => {
 		const newErrors: Record<string, string> = {};
-
-		if (!formData.username.trim()) {
-			newErrors.username = "Required";
-		} else if (formData.username.length < 3) {
-			newErrors.username = "Min 3 characters";
-		}
-
-		if (!formData.domainName.trim()) {
-			newErrors.domainName = "Required";
-		} else if (formData.domainName.length < 3) {
-			newErrors.domainName = "Min 3 characters";
-		}
 
 		if (!formData.password) {
 			newErrors.password = "Required";
@@ -85,10 +79,143 @@ export default function SignInStep({
 		return Object.keys(newErrors).length === 0;
 	};
 
-	const handleSubmit = (e: React.FormEvent) => {
+	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (validateForm()) {
-			nextStep();
+			if (formData.isMelper) {
+				nextStep();
+				return;
+			}
+
+			const sessionId = localStorage.getItem("tempsessionId") ?? "";
+			const fullName = `${formData.firstName} ${formData.surname}`.trim();
+			setIsSubmitting(true);
+			try {
+				const response = await signupUser({
+					email: formData.email,
+					password: formData.password,
+					fullname: fullName,
+					sessionId,
+					jobTitle: formData.jobTitle,
+					companyName: formData.companyName,
+					cityId: formData.cityId,
+					departmentName: formData.departmentName,
+					departmentId: formData.departmentId,
+					userType: formData.userType,
+				});
+				let decryptedPayload:
+					| {
+							status?: string;
+							message?: string;
+							messagecode?: string;
+							action?: string;
+							melpid?: string;
+					  }
+					| null = null;
+				try {
+					if ((response as { data?: string }).data) {
+						const decrypted = decryptText(
+							(response as { data: string }).data
+						);
+						console.log("melpsignup decrypted data:", decrypted);
+						decryptedPayload = JSON.parse(
+							decrypted
+						) as typeof decryptedPayload;
+					}
+				} catch (error) {
+					console.log("melpsignup decrypt failed:", error);
+				}
+
+				if (
+					(decryptedPayload && decryptedPayload.status !== "SUCCESS") ||
+					response.status !== "SUCCESS"
+				) {
+					setErrors({
+						form:
+							decryptedPayload?.message ||
+							response.message ||
+							"Signup failed",
+					});
+					return;
+				}
+				if (decryptedPayload) {
+					localStorage.removeItem("melpuserinfo");
+					localStorage.removeItem("usersessiondata");
+					localStorage.removeItem("extension");
+					localStorage.removeItem("registedon");
+					document.cookie = "adminstatus=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+					localStorage.setItem("melpuserinfo", JSON.stringify(decryptedPayload));
+					localStorage.setItem("usersessiondata", JSON.stringify(decryptedPayload));
+					if ((decryptedPayload as { extension?: string }).extension) {
+						localStorage.setItem(
+							"extension",
+							(decryptedPayload as { extension: string }).extension
+						);
+					}
+					if ((decryptedPayload as { registedon?: string }).registedon) {
+						localStorage.setItem(
+							"registedon",
+							(decryptedPayload as { registedon: string }).registedon
+						);
+					}
+					if (
+						(decryptedPayload as { adminstatus?: number }).adminstatus !==
+						undefined
+					) {
+						document.cookie = `adminstatus=${
+							(decryptedPayload as { adminstatus: number }).adminstatus
+						}; path=/`;
+					}
+				}
+				if (response.token) {
+					localStorage.setItem("melpAuthToken", response.token);
+				}
+
+				const paymentBase = process.env.NEXT_PUBLIC_PAYMENT_API_BASE ?? "";
+				const adminId = decryptedPayload?.melpid ?? response.userId ?? "";
+				const packageId = formData.packageId || formData.planId;
+				if (paymentBase && adminId && packageId) {
+					try {
+						const detailResponse = await fetch(
+							`${paymentBase}/checkout/detail/${adminId}/${packageId}`
+						);
+						const detailPayload = await detailResponse.json();
+						console.log("Checkout detail response:", detailPayload);
+						if (detailPayload?.status === "FAILURE") {
+							window.alert(
+								detailPayload.message || "Unable to proceed to checkout"
+							);
+							window.location.reload();
+							return;
+						}
+						if (detailPayload?.data) {
+							window.location.href = detailPayload.data as string;
+							return;
+						}
+						if (detailPayload?.status === "SUCCESS") {
+							const checkoutPayload = await fetchCheckoutUrl({
+								formData,
+								adminId,
+								allPlans,
+							});
+							if (checkoutPayload?.data) {
+								window.location.href = checkoutPayload.data;
+								return;
+							}
+						}
+					} catch (error) {
+						console.log("Checkout detail fetch failed:", error);
+					}
+				}
+
+				nextStep();
+			} catch (error) {
+				setErrors({
+					form: (error as Error).message || "Signup failed",
+				});
+			} finally {
+				setIsSubmitting(false);
+			}
 		}
 	};
 
@@ -130,70 +257,7 @@ export default function SignInStep({
 				</p>
 			</motion.div>
 
-			{/* Username and Domain */}
-			<motion.div
-				initial={{ opacity: 0, y: 8 }}
-				animate={{ opacity: 1, y: 0 }}
-				transition={{ delay: 0.05 }}
-				className="mb-5"
-			>
-				<Label className="text-xs mb-1.5">Your Melp ID</Label>
-				<div className="flex items-center gap-1.5">
-					<Input
-						type="text"
-						value={formData.username}
-						onChange={(e) =>
-							updateFormData({
-								username: e.target.value
-									.toLowerCase()
-									.replace(/[^a-z0-9]/g, ""),
-							})
-						}
-						className={`flex-1 min-w-0 ${
-							errors.username ? "border-destructive" : ""
-						}`}
-						placeholder="username"
-					/>
-					<span className="text-sm text-muted-foreground">@</span>
-					<Input
-						type="text"
-						value={formData.domainName}
-						onChange={(e) =>
-							updateFormData({
-								domainName: e.target.value
-									.toLowerCase()
-									.replace(/[^a-z0-9]/g, ""),
-							})
-						}
-						className={`flex-1 min-w-0 ${
-							errors.domainName ? "border-destructive" : ""
-						}`}
-						placeholder="company"
-					/>
-					<span className="text-xs text-muted-foreground whitespace-nowrap">
-						.melp.com
-					</span>
-				</div>
-				{(errors.username || errors.domainName) && (
-					<p className="mt-1 text-[10px] text-destructive">
-						{errors.username || errors.domainName}
-					</p>
-				)}
-			</motion.div>
-
-			{/* Sign-in Preview */}
-			<motion.div
-				initial={{ opacity: 0, y: 8 }}
-				animate={{ opacity: 1, y: 0 }}
-				transition={{ delay: 0.1 }}
-				className="mb-5 p-3 rounded-lg bg-muted/30 border"
-			>
-				<p className="text-xs text-muted-foreground">You&apos;ll sign in as</p>
-				<p className="text-sm font-medium text-foreground mt-0.5">
-					{formData.username || "username"}@{formData.domainName || "company"}
-					.melp.com
-				</p>
-			</motion.div>
+			{/* Domain removed */}
 
 			{/* Password */}
 			<motion.div
@@ -243,6 +307,10 @@ export default function SignInStep({
 								label="Lowercase"
 							/>
 							<PasswordCheck valid={passwordChecks.number} label="Number" />
+							<PasswordCheck
+								valid={passwordChecks.special}
+								label="Special"
+							/>
 						</motion.div>
 					)}
 				</AnimatePresence>
@@ -316,6 +384,10 @@ export default function SignInStep({
 				)}
 			</motion.div>
 
+			{errors.form && (
+				<p className="mb-3 text-[10px] text-destructive">{errors.form}</p>
+			)}
+
 			{/* Action Buttons */}
 			<motion.div
 				initial={{ opacity: 0, y: 8 }}
@@ -323,13 +395,19 @@ export default function SignInStep({
 				transition={{ delay: 0.25 }}
 				className="flex gap-2"
 			>
-				<Button variant="brand-primary" type="submit" className="h-10">
-					Continue
+				<Button
+					variant="brand-primary"
+					type="submit"
+					disabled={isSubmitting}
+					className="h-10"
+				>
+					{isSubmitting ? "Creating account..." : "Continue"}
 				</Button>
 				<Button
 					type="button"
 					variant="outline"
 					onClick={prevStep}
+					disabled={isSubmitting}
 					className="h-10"
 				>
 					Back
