@@ -176,7 +176,7 @@ export default function ConfirmationStep({
 									icon: Download,
 									title: "Get the app",
 									desc: "Download Melp for desktop and mobile",
-									href: "https://www.melp.us/desktop",
+									href: marketingUrl("/desktop"),
 								},
 								{
 									icon: Rocket,
@@ -230,9 +230,9 @@ export default function ConfirmationStep({
 					<Button variant="brand-primary" asChild className="h-10">
 						<a
 							href={
-								process.env.NEXT_PUBLIC_MELP_DASHBOARD_BASE_URL
-									? `${process.env.NEXT_PUBLIC_MELP_DASHBOARD_BASE_URL}/spa/melp#/dashboard`
-									: "https://www.app.melp.us/spa/melp#/dashboard"
+								process.env.NEXT_PUBLIC_MELP_BASE_URL
+									? `${process.env.NEXT_PUBLIC_MELP_BASE_URL}/spa/melp#/dashboard`
+									: "#"
 							}
 							rel="noopener noreferrer"
 						>

@@ -1,5 +1,5 @@
 const marketingBaseUrl = (
-	process.env.NEXT_PUBLIC_MARKETING_BASE_URL || "http://localhost:3000"
+	process.env.NEXT_PUBLIC_MARKETING_BASE_URL ?? ""
 ).replace(/\/$/, "");
 
 export function marketingUrl(path: string) {

@@ -4,6 +4,8 @@ import { ensureDeviceId } from "@/lib/melpSession";
 import { decryptText, encryptEmail } from "@/lib/melpCrypto";
 
 const MELP_BASE_URL = process.env.NEXT_PUBLIC_MELP_BASE_URL ?? "";
+const MELP_OTP_BASE_URL =
+	process.env.NEXT_PUBLIC_MELP_OTP_BASE_URL ?? MELP_BASE_URL;
 const REQUEST_OTP_ENDPOINT =
 	process.env.NEXT_PUBLIC_MELP_OTP_REQUEST_ENDPOINT ??
 	"/MelpService/melplogin/requestotp";
@@ -33,22 +35,25 @@ const parseJsonResponse = async (response: Response) => {
 };
 
 export const requestOtp = async (email: string, sessionId: string) => {
-	if (!MELP_BASE_URL) {
-		throw new Error("Missing NEXT_PUBLIC_MELP_BASE_URL");
+	if (!MELP_OTP_BASE_URL) {
+		throw new Error("Missing NEXT_PUBLIC_MELP_OTP_BASE_URL");
 	}
 	const body = new URLSearchParams({
 		email: encryptEmail(email),
 		sessionid: sessionId,
 	});
 
-	const response = await fetch(`${MELP_BASE_URL}${REQUEST_OTP_ENDPOINT}`, {
-		method: "POST",
-		headers: {
-			Accept: "application/json",
-			"Content-Type": "application/x-www-form-urlencoded",
-		},
-		body,
-	});
+	const response = await fetch(
+		`${MELP_OTP_BASE_URL}${REQUEST_OTP_ENDPOINT}`,
+		{
+			method: "POST",
+			headers: {
+				Accept: "application/json",
+				"Content-Type": "application/x-www-form-urlencoded",
+			},
+			body,
+		}
+	);
 
 	if (!response.ok) {
 		const text = await response.text();
@@ -70,8 +75,8 @@ export const verifyOtp = async ({
 	sessionId: string;
 }) => {
 	const deviceId = ensureDeviceId();
-	if (!MELP_BASE_URL) {
-		throw new Error("Missing NEXT_PUBLIC_MELP_BASE_URL");
+	if (!MELP_OTP_BASE_URL) {
+		throw new Error("Missing NEXT_PUBLIC_MELP_OTP_BASE_URL");
 	}
 
 	const body = new URLSearchParams({
@@ -82,14 +87,17 @@ export const verifyOtp = async ({
 		deviceid: deviceId,
 	});
 
-	const response = await fetch(`${MELP_BASE_URL}${VERIFY_OTP_ENDPOINT}`, {
-		method: "POST",
-		headers: {
-			Accept: "application/json",
-			"Content-Type": "application/x-www-form-urlencoded",
-		},
-		body,
-	});
+	const response = await fetch(
+		`${MELP_OTP_BASE_URL}${VERIFY_OTP_ENDPOINT}`,
+		{
+			method: "POST",
+			headers: {
+				Accept: "application/json",
+				"Content-Type": "application/x-www-form-urlencoded",
+			},
+			body,
+		}
+	);
 
 	if (!response.ok) {
 		const text = await response.text();

@@ -18,15 +18,23 @@ interface PersonalDetailsStepProps {
 	allPlans: PricingPlan[];
 }
 
-const locationEndpoint = process.env.NEXT_PUBLIC_MELP_LOCATION_URL ?? "";
+const locationBaseUrl = process.env.NEXT_PUBLIC_MELP_SESSION_BASE_URL ?? "";
+const profileBaseUrl = process.env.NEXT_PUBLIC_MELP_PROFILE_BASE_URL ?? "";
+const locationEndpoint =
+	process.env.NEXT_PUBLIC_MELP_LOCATION_ENDPOINT ??
+	"/MelpService/getlocationbycity";
 const professionEndpoint =
-	process.env.NEXT_PUBLIC_MELP_PROFESSION_URL ?? "";
+	process.env.NEXT_PUBLIC_MELP_PROFESSION_ENDPOINT ??
+	"/MelpService/searchuserprofessions";
 const departmentEndpoint =
-	process.env.NEXT_PUBLIC_MELP_DEPARTMENT_URL ?? "";
+	process.env.NEXT_PUBLIC_MELP_DEPARTMENT_ENDPOINT ??
+	"/MelpService/searchuserdepartment";
 const freelanceTitleEndpoint =
-	process.env.NEXT_PUBLIC_MELP_FREELANCE_TITLE_URL ?? "";
+	process.env.NEXT_PUBLIC_MELP_FREELANCE_TITLE_ENDPOINT ??
+	"/MelpService/getfreelancetitle";
 const expertiseEndpoint =
-	process.env.NEXT_PUBLIC_MELP_EXPERTISE_URL ?? "";
+	process.env.NEXT_PUBLIC_MELP_EXPERTISE_ENDPOINT ??
+	"/MelpService/searchExpertise";
 
 export default function PersonalDetailsStep({
 	formData,
@@ -147,7 +155,7 @@ export default function PersonalDetailsStep({
 			setIsLocationOpen(false);
 			return;
 		}
-		if (!locationEndpoint) {
+		if (!locationBaseUrl) {
 			setLocationError("Location service unavailable");
 			setLocationOptions([]);
 			setIsLocationOpen(false);
@@ -163,7 +171,7 @@ export default function PersonalDetailsStep({
 
 		try {
 			const sessionId = getSessionId();
-			const response = await fetch(locationEndpoint, {
+			const response = await fetch(`${locationBaseUrl}${locationEndpoint}`, {
 				method: "POST",
 				headers: {
 					Accept: "application/json",
@@ -271,7 +279,7 @@ export default function PersonalDetailsStep({
 			setIsProfessionOpen(false);
 			return;
 		}
-		if (!professionEndpoint) {
+		if (!profileBaseUrl) {
 			setProfessionOptions([]);
 			setIsProfessionOpen(false);
 			return;
@@ -300,7 +308,7 @@ export default function PersonalDetailsStep({
 				keyword: trimmed,
 				email: encryptEmail(formData.email),
 			});
-			const response = await fetch(professionEndpoint, {
+			const response = await fetch(`${profileBaseUrl}${professionEndpoint}`, {
 				method: "POST",
 				headers: {
 					Accept: "application/json",
@@ -387,7 +395,7 @@ export default function PersonalDetailsStep({
 			setIsDepartmentOpen(false);
 			return;
 		}
-		if (!departmentEndpoint) {
+		if (!profileBaseUrl) {
 			setDepartmentOptions([]);
 			setIsDepartmentOpen(false);
 			return;
@@ -416,7 +424,7 @@ export default function PersonalDetailsStep({
 				keyword: trimmed,
 				email: encryptEmail(formData.email),
 			});
-			const response = await fetch(departmentEndpoint, {
+			const response = await fetch(`${profileBaseUrl}${departmentEndpoint}`, {
 				method: "POST",
 				headers: {
 					Accept: "application/json",
@@ -500,7 +508,7 @@ export default function PersonalDetailsStep({
 			setIsWorkingAsOpen(false);
 			return;
 		}
-		if (!freelanceTitleEndpoint || !formData.email.trim()) {
+		if (!profileBaseUrl || !formData.email.trim()) {
 			setWorkingAsOptions([]);
 			setIsWorkingAsOpen(false);
 			return;
@@ -523,7 +531,9 @@ export default function PersonalDetailsStep({
 				keyword: trimmed,
 				email: encryptEmail(formData.email),
 			});
-			const response = await fetch(freelanceTitleEndpoint, {
+			const response = await fetch(
+				`${profileBaseUrl}${freelanceTitleEndpoint}`,
+				{
 				method: "POST",
 				headers: {
 					Accept: "application/json",
@@ -531,7 +541,8 @@ export default function PersonalDetailsStep({
 				},
 				body,
 				signal: controller.signal,
-			});
+				}
+			);
 			if (!response.ok) {
 				throw new Error("Failed to fetch working as titles");
 			}
@@ -590,7 +601,7 @@ export default function PersonalDetailsStep({
 			setIsExpertiseOpen(false);
 			return;
 		}
-		if (!expertiseEndpoint || !formData.email.trim()) {
+		if (!profileBaseUrl || !formData.email.trim()) {
 			setExpertiseOptions([]);
 			setIsExpertiseOpen(false);
 			return;
@@ -614,7 +625,7 @@ export default function PersonalDetailsStep({
 				email: encryptEmail(formData.email),
 				pageno: "1",
 			});
-			const response = await fetch(expertiseEndpoint, {
+			const response = await fetch(`${profileBaseUrl}${expertiseEndpoint}`, {
 				method: "POST",
 				headers: {
 					Accept: "application/json",
